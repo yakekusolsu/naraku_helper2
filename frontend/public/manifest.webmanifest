@@ -1,0 +1,14 @@
+{
+  "name": "奈落鯖 ヘルパー応募フォーム",
+  "short_name": "奈落応募",
+  "description": "奈落鯖のヘルパー採用応募フォームです。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#313338",
+  "theme_color": "#5865f2",
+  "lang": "ja-JP",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -130,3 +130,21 @@ Discord Webhook URLはフロントエンドやVercelの `VITE_` 環境変数へ�
 - 種類別トースト通知
 - 下書き削除確認ダイアログ
 - アクセシビリティ属性とモーション軽減対応
+
+## Phase 5: 本番公開対応
+
+- Web App Manifestとホーム画面追加対応
+- Service Workerによるアプリシェルのキャッシュ
+- オフライン表示と送信防止
+- API接続の60秒ごとの再確認
+- PWAインストールボタン
+- 更新検知バナー
+- SEO・OGP・favicon設定
+- VercelのSPA rewriteとセキュリティヘッダー
+- Renderの`package-lock.json`なしでも動作するビルド設定
+- `/api/ready`による本番設定確認
+- Render停止時の安全なシャットダウン
+- GitHub Actionsによるフロントビルド・バックエンド構文検査
+- `DEPLOYMENT.md`の公開前チェックリスト
+
+詳細な公開手順は[`DEPLOYMENT.md`](./DEPLOYMENT.md)を参照してください。

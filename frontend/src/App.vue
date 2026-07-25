@@ -10,10 +10,12 @@ import {
   ClipboardCheck,
   Cloud,
   CloudOff,
+  Download,
   Heart,
   IdCard,
   LoaderCircle,
   Pencil,
+  RefreshCw,
   RotateCcw,
   Save,
   Send,
@@ -47,11 +49,15 @@ const sent = ref(false)
 const restored = ref(false)
 const savedAt = ref(null)
 const apiStatus = ref('checking')
+const browserOnline = ref(navigator.onLine)
+const installPrompt = ref(null)
+const updateAvailable = ref(false)
 const resetDialog = ref(false)
 const toast = reactive({ show: false, message: '', type: 'info' })
 const errors = reactive({})
 let toastTimer
 let saveTimer
+let healthTimer
 
 const progress = computed(() => Math.round(((current.value + 1) / steps.length) * 100))
 const completedCount = computed(() => stepFields.slice(0, 5).filter((_, index) => validStep(index)).length)
@@ -80,6 +86,29 @@ const labels = {
   scenarioDispute: '揉め事対応', scenarioUnknown: '判断困難時の対応',
 }
 
+function onOnline() { browserOnline.value = true; refreshHealth() }
+function onOffline() { browserOnline.value = false; apiStatus.value = 'offline' }
+function onBeforeInstall(event) { event.preventDefault(); installPrompt.value = event }
+
+async function refreshHealth() {
+  if (!navigator.onLine) { apiStatus.value = 'offline'; return }
+  apiStatus.value = 'checking'
+  try {
+    await checkApiHealth()
+    apiStatus.value = 'online'
+  } catch {
+    apiStatus.value = 'offline'
+  }
+}
+
+function reloadApp() { window.location.reload() }
+
+async function installApp() {
+  if (!installPrompt.value) return
+  await installPrompt.value.prompt()
+  installPrompt.value = null
+}
+
 onMounted(async () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
@@ -92,12 +121,13 @@ onMounted(async () => {
     localStorage.removeItem(STORAGE_KEY)
   }
 
-  try {
-    await checkApiHealth()
-    apiStatus.value = 'online'
-  } catch {
-    apiStatus.value = 'offline'
-  }
+  await refreshHealth()
+  window.addEventListener('online', onOnline)
+  window.addEventListener('offline', onOffline)
+  window.addEventListener('beforeinstallprompt', onBeforeInstall)
+  healthTimer = setInterval(refreshHealth, 60_000)
+
+  navigator.serviceWorker?.addEventListener('controllerchange', () => { updateAvailable.value = true })
 })
 
 watch(form, value => {
@@ -111,6 +141,10 @@ watch(form, value => {
 onBeforeUnmount(() => {
   clearTimeout(toastTimer)
   clearTimeout(saveTimer)
+  clearInterval(healthTimer)
+  window.removeEventListener('online', onOnline)
+  window.removeEventListener('offline', onOffline)
+  window.removeEventListener('beforeinstallprompt', onBeforeInstall)
 })
 
 function notify(message, type = 'info') {
@@ -173,6 +207,10 @@ async function submit() {
     notify('確認事項への同意が必要です', 'warning')
     return
   }
+  if (!browserOnline.value || apiStatus.value !== 'online') {
+    notify('現在APIへ接続できません。接続状態を確認して再試行してください。', 'error')
+    return
+  }
   sending.value = true
   try {
     await submitApplication({ ...form })
@@ -222,9 +260,11 @@ const reviewGroups = computed(() => [
     </aside>
 
     <main>
+      <div v-if="!browserOnline" class="offline-banner" role="status"><CloudOff :size="17"/><span>オフラインです。入力は保存されますが、応募の送信はできません。</span></div>
+      <div v-else-if="updateAvailable" class="update-banner" role="status"><RefreshCw :size="17"/><span>新しいバージョンを利用できます。</span><button @click="reloadApp">更新</button></div>
       <header>
         <div class="channel-title"><span class="hash">#</span><strong>ヘルパー採用応募フォーム</strong><span class="header-separator"></span><small>奈落鯖運営チーム</small></div>
-        <div class="header-actions"><span class="save-state"><Save :size="14"/>{{ savedAt ? '保存済み' : '自動保存' }}</span><button class="ghost" @click="resetDialog = true"><RotateCcw :size="14"/>下書きを削除</button></div>
+        <div class="header-actions"><button v-if="installPrompt" class="ghost install-button" @click="installApp"><Download :size="14"/>アプリを追加</button><span class="save-state"><Save :size="14"/>{{ savedAt ? '保存済み' : '自動保存' }}</span><button class="ghost" @click="resetDialog = true"><RotateCcw :size="14"/>下書きを削除</button></div>
       </header>
 
       <div class="mobile-progress"><span>STEP {{ current + 1 }}/6</span><strong>{{ steps[current].title }}</strong><small>{{ progress }}%</small></div>
@@ -297,6 +337,7 @@ const reviewGroups = computed(() => [
           <div class="actions"><button class="secondary" :disabled="current === 0 || sending" @click="back"><ChevronLeft :size="18"/>戻る</button><span class="action-step">{{ current + 1 }} / {{ steps.length }}</span><button v-if="current < 5" class="primary" @click="next">次へ<ChevronRight :size="18"/></button><button v-else class="submit" :disabled="sending" @click="submit"><LoaderCircle v-if="sending" class="spin" :size="18"/><Send v-else :size="18"/>{{ sending ? '送信中…' : '応募を送信' }}</button></div>
         </template>
       </section>
+      <footer class="site-footer"><span>奈落鯖 Helper Recruitment</span><span>入力内容は送信までこの端末内に保存されます</span><button type="button" @click="refreshHealth"><RefreshCw :size="13"/>接続を再確認</button></footer>
     </main>
 
     <Transition name="toast"><div v-if="toast.show" class="toast" :class="toast.type" role="status"><Check v-if="toast.type === 'success'" :size="18"/><AlertTriangle v-else-if="toast.type === 'error' || toast.type === 'warning'" :size="18"/><Cloud v-else :size="18"/><span>{{ toast.message }}</span><button aria-label="閉じる" @click="toast.show = false"><X :size="16"/></button></div></Transition>

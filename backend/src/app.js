@@ -23,7 +23,17 @@ export function createApp(env) {
   app.use(express.json({ limit: '60kb' }))
 
   app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', service: 'naraku-helper-api', time: new Date().toISOString() })
+    res.set('cache-control', 'no-store')
+    res.json({
+      status: 'ok',
+      service: 'naraku-helper-api',
+      version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) || 'local',
+      time: new Date().toISOString(),
+    })
+  })
+  app.get('/api/ready', (req, res) => {
+    const ready = Boolean(env.discordWebhookUrl && env.frontendOrigins.length)
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready' })
   })
   app.use('/api/applications', createApplicationsRouter(env))
 

@@ -3,7 +3,7 @@ services:
     name: naraku-helper-api
     runtime: node
     rootDir: backend
-    buildCommand: npm ci
+    buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
@@ -18,3 +18,5 @@ services:
         sync: false
       - key: DISCORD_MENTION_ROLE_ID
         sync: false
+      - key: WEBHOOK_TIMEOUT_MS
+        value: 10000
