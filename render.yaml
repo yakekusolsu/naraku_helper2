@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: naraku-helper-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: FRONTEND_URL
+        sync: false
+      - key: DISCORD_WEBHOOK_URL
+        sync: false
