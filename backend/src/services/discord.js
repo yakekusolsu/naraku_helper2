@@ -8,23 +8,22 @@ function splitText(value, size = 950) {
 function createFields(data) {
   const rows = [
     ['Discord表示名', data.discordName, true],
-    ['Discord ID', data.discordId, true],
-    ['Minecraft ID', data.minecraftId, true],
+    ['Discordハンドルネーム', `@${data.discordHandle}`, true],
     ['年齢', String(data.age), true],
     ['タイムゾーン', data.timezone || '日本時間（JST）', true],
     ['活動可能日', data.activityDays, true],
     ['活動時間', data.activityHours, true],
     ['志望動機', data.motivation],
     ['理想のヘルパー像', data.idealHelper],
-    ['運営経験', data.staffExperience || 'なし'],
-    ['Minecraft経験', data.minecraftExperience],
-    ['スキル', data.skills],
+    ['スタッフ・運営経験', data.staffExperience || 'なし'],
+    ['コミュニティ・運営経験', data.communityExperience],
+    ['活かせる知識・スキル', data.skills],
     ['長所', data.strengths],
     ['短所と改善方法', data.weaknesses],
     ['チームワーク', data.teamwork],
     ['意見対立時', data.conflict || '未記入'],
-    ['荒らし対応', data.scenarioGrief],
-    ['揉め事対応', data.scenarioDispute],
+    ['迷惑行為・重大なルール違反への対応', data.scenarioGrief],
+    ['利用者間の揉め事への対応', data.scenarioDispute],
     ['判断困難時', data.scenarioUnknown],
     ['運営へのメッセージ', data.finalMessage || 'なし'],
   ]
@@ -45,8 +44,8 @@ function createPayload(data, mentionRoleId) {
 
   for (let index = 0; index < fields.length; index += 25) {
     embeds.push({
-      title: index === 0 ? '🌌 奈落鯖 ヘルパー応募' : '応募内容（続き）',
-      description: index === 0 ? `<@${data.discordId}> から新しい応募が届きました。` : undefined,
+      title: index === 0 ? '🌌 奈落 ヘルパー応募' : '応募内容（続き）',
+      description: index === 0 ? `Discord: **@${data.discordHandle}** から新しい応募が届きました。` : undefined,
       color: 0x5865f2,
       fields: fields.slice(index, index + 25),
       timestamp: new Date().toISOString(),
@@ -57,10 +56,9 @@ function createPayload(data, mentionRoleId) {
   const content = mentionRoleId ? `<@&${mentionRoleId}> 新しい応募が届きました。` : undefined
   return {
     content,
-    username: '奈落鯖 採用フォーム',
+    username: '奈落 採用フォーム',
     allowed_mentions: {
       parse: [],
-      users: [data.discordId],
       roles: mentionRoleId ? [mentionRoleId] : [],
     },
     embeds,

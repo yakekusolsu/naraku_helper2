@@ -148,3 +148,11 @@ Discord Webhook URLはフロントエンドやVercelの `VITE_` 環境変数へ�
 - `DEPLOYMENT.md`の公開前チェックリスト
 
 詳細な公開手順は[`DEPLOYMENT.md`](./DEPLOYMENT.md)を参照してください。
+
+## Phase 6 changes
+
+- Discordの数値ユーザーID入力を廃止し、`@`の後ろのハンドルネーム入力へ変更
+- Minecraft ID・Minecraft経験の項目を削除
+- 経験欄をコミュニティ・運営全般の内容へ変更
+- スキル例を接客、文章作成、デザイン、動画編集、企画、SNS運用、相談対応などへ変更
+- Discord Webhookではハンドルネームを表示し、数値IDによるユーザーメンションは行わない安全な仕様へ変更

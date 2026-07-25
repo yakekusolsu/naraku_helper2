@@ -27,7 +27,7 @@ import {
 import FormField from './components/FormField.vue'
 import { checkApiHealth, submitApplication } from './services/api.js'
 
-const STORAGE_KEY = 'naraku-helper2-draft-v1'
+const STORAGE_KEY = 'naraku-helper2-draft-v2'
 const steps = [
   { title: '基本情報', short: '基本', icon: IdCard },
   { title: '志望動機', short: '動機', icon: Heart },
@@ -37,9 +37,9 @@ const steps = [
   { title: '最終確認・送信', short: '確認', icon: ClipboardCheck },
 ]
 const initial = {
-  discordName: '', discordId: '', minecraftId: '', age: '', timezone: '日本時間（JST）',
+  discordName: '', discordHandle: '', age: '', timezone: '日本時間（JST）',
   activityDays: '', activityHours: '', motivation: '', idealHelper: '', staffExperience: '',
-  minecraftExperience: '', skills: '', strengths: '', weaknesses: '', teamwork: '', conflict: '',
+  communityExperience: '', skills: '', strengths: '', weaknesses: '', teamwork: '', conflict: '',
   scenarioGrief: '', scenarioDispute: '', scenarioUnknown: '', finalMessage: '', agreement: false, website: '',
 }
 const form = reactive({ ...initial })
@@ -67,21 +67,21 @@ const saveLabel = computed(() => {
 })
 
 const stepFields = [
-  ['discordName', 'discordId', 'minecraftId', 'age', 'activityDays', 'activityHours'],
+  ['discordName', 'discordHandle', 'age', 'activityDays', 'activityHours'],
   ['motivation', 'idealHelper'],
-  ['minecraftExperience', 'skills'],
+  ['communityExperience', 'skills'],
   ['strengths', 'weaknesses', 'teamwork'],
   ['scenarioGrief', 'scenarioDispute', 'scenarioUnknown'],
   [],
 ]
 const minimums = {
-  motivation: 30, idealHelper: 20, minecraftExperience: 20, skills: 10, strengths: 10,
+  motivation: 30, idealHelper: 20, communityExperience: 20, skills: 10, strengths: 10,
   weaknesses: 10, teamwork: 20, scenarioGrief: 30, scenarioDispute: 30, scenarioUnknown: 30,
 }
 const labels = {
-  discordName: 'Discord表示名', discordId: 'DiscordユーザーID', minecraftId: 'Minecraft ID', age: '年齢',
+  discordName: 'Discord表示名', discordHandle: 'Discordハンドルネーム', age: '年齢',
   activityDays: '活動可能な曜日', activityHours: '活動可能な時間帯', motivation: '志望動機',
-  idealHelper: '理想のヘルパー像', minecraftExperience: 'Minecraftの経験', skills: '活かせる知識・スキル',
+  idealHelper: '理想のヘルパー像', communityExperience: 'コミュニティ・運営経験', skills: '活かせる知識・スキル',
   strengths: '長所', weaknesses: '短所と改善方法', teamwork: 'チームワーク', scenarioGrief: '荒らし対応',
   scenarioDispute: '揉め事対応', scenarioUnknown: '判断困難時の対応',
 }
@@ -160,7 +160,7 @@ function validateStep(index, showErrors = false) {
     let message = ''
     if (!value) message = `${labels[key]}を入力してください`
     else if (minimums[key] && value.length < minimums[key]) message = `${minimums[key]}文字以上で入力してください`
-    else if (key === 'discordId' && !/^\d{17,20}$/.test(value)) message = '17〜20桁の数字で入力してください'
+    else if (key === 'discordHandle' && !/^[a-z0-9._]{2,32}$/.test(value)) message = '@を除いた半角小文字・数字・_・.の2〜32文字で入力してください'
     else if (key === 'age' && (Number(value) < 13 || Number(value) > 99)) message = '13〜99の範囲で入力してください'
     if (showErrors) errors[key] = message
     if (message) valid = false
@@ -231,9 +231,9 @@ async function submit() {
 }
 
 const reviewGroups = computed(() => [
-  { title: '基本情報', step: 0, rows: [['Discord表示名', form.discordName], ['DiscordユーザーID', form.discordId], ['Minecraft ID', form.minecraftId], ['年齢', form.age], ['活動可能日', form.activityDays], ['活動時間', form.activityHours]] },
+  { title: '基本情報', step: 0, rows: [['Discord表示名', form.discordName], ['Discordハンドルネーム', `@${form.discordHandle}`], ['年齢', form.age], ['活動可能日', form.activityDays], ['活動時間', form.activityHours]] },
   { title: '応募内容', step: 1, rows: [['志望動機', form.motivation], ['理想のヘルパー像', form.idealHelper], ['運営へのメッセージ', form.finalMessage || '未記入']] },
-  { title: '経験・スキル', step: 2, rows: [['運営経験', form.staffExperience || 'なし'], ['Minecraft経験', form.minecraftExperience], ['スキル', form.skills]] },
+  { title: '経験・スキル', step: 2, rows: [['運営経験', form.staffExperience || 'なし'], ['コミュニティ・運営経験', form.communityExperience], ['スキル', form.skills]] },
   { title: '人物・対応', step: 3, rows: [['長所', form.strengths], ['短所', form.weaknesses], ['チームワーク', form.teamwork], ['意見対立時', form.conflict || '未記入']] },
   { title: '状況対応', step: 4, rows: [['荒らし対応', form.scenarioGrief], ['揉め事対応', form.scenarioDispute], ['判断困難時', form.scenarioUnknown]] },
 ])
@@ -289,8 +289,7 @@ const reviewGroups = computed(() => [
             <div :key="current">
               <div v-if="current === 0" class="form-card grid2">
                 <FormField v-model="form.discordName" field-id="discordName" label="Discord表示名" required placeholder="例：Oscar" :error="errors.discordName" autocomplete="username" @update:model-value="clearError('discordName')"/>
-                <FormField v-model="form.discordId" field-id="discordId" label="DiscordユーザーID" required placeholder="17〜20桁の数字" inputmode="numeric" :error="errors.discordId" hint="開発者モードからコピーできます" @update:model-value="clearError('discordId')"/>
-                <FormField v-model="form.minecraftId" field-id="minecraftId" label="Minecraft ID" required placeholder="Java版 / 統合版のID" :error="errors.minecraftId" autocomplete="off" @update:model-value="clearError('minecraftId')"/>
+                <FormField v-model="form.discordHandle" field-id="discordHandle" label="Discordハンドルネーム（@の後ろ）" required placeholder="例：yakekusolsu" :error="errors.discordHandle" hint="@yakekusolsu の場合は yakekusolsu と入力してください" autocomplete="username" @update:model-value="clearError('discordHandle')"/>
                 <FormField v-model="form.age" field-id="age" label="年齢" type="number" required placeholder="例：16" inputmode="numeric" :error="errors.age" @update:model-value="clearError('age')"/>
                 <FormField v-model="form.activityDays" field-id="activityDays" label="活動可能な曜日" required placeholder="例：平日・土日" :error="errors.activityDays" @update:model-value="clearError('activityDays')"/>
                 <FormField v-model="form.activityHours" field-id="activityHours" label="活動可能な時間帯" required placeholder="例：18:00〜23:00" :error="errors.activityHours" @update:model-value="clearError('activityHours')"/>
@@ -298,14 +297,14 @@ const reviewGroups = computed(() => [
 
               <div v-else-if="current === 1" class="form-card">
                 <FormField v-model="form.motivation" field-id="motivation" label="志望動機" textarea required :max-length="1500" :min-length="30" :error="errors.motivation" placeholder="奈落鯖のヘルパーを希望する理由を具体的に書いてください。" @update:model-value="clearError('motivation')"/>
-                <FormField v-model="form.idealHelper" field-id="idealHelper" label="あなたが考える理想のヘルパー像" textarea required :max-length="1000" :min-length="20" :error="errors.idealHelper" placeholder="プレイヤーや他の運営メンバーとどのように関わりたいか書いてください。" @update:model-value="clearError('idealHelper')"/>
+                <FormField v-model="form.idealHelper" field-id="idealHelper" label="あなたが考える理想のヘルパー像" textarea required :max-length="1000" :min-length="20" :error="errors.idealHelper" placeholder="利用者や他の運営メンバーとどのように関わりたいか書いてください。" @update:model-value="clearError('idealHelper')"/>
                 <FormField v-model="form.finalMessage" field-id="finalMessage" label="運営へのメッセージ" textarea :max-length="500" optional placeholder="補足や伝えておきたいことがあれば記入してください。"/>
               </div>
 
               <div v-else-if="current === 2" class="form-card">
                 <FormField v-model="form.staffExperience" field-id="staffExperience" label="サーバー運営・スタッフ経験" textarea :max-length="1000" optional placeholder="経験がなければ「なし」で構いません。"/>
-                <FormField v-model="form.minecraftExperience" field-id="minecraftExperience" label="Minecraftの経験" textarea required :max-length="1000" :min-length="20" :error="errors.minecraftExperience" placeholder="プレイ歴、得意分野、遊んできたサーバーなどを書いてください。" @update:model-value="clearError('minecraftExperience')"/>
-                <FormField v-model="form.skills" field-id="skills" label="活かせる知識・スキル" textarea required :max-length="1000" :min-length="10" placeholder="例：建築、コマンド、プラグイン、接客、動画編集" :error="errors.skills" @update:model-value="clearError('skills')"/>
+                <FormField v-model="form.communityExperience" field-id="communityExperience" label="コミュニティ・運営に関する経験" textarea required :max-length="1000" :min-length="20" :error="errors.communityExperience" placeholder="Discordコミュニティ、SNS、イベント、学校活動などで人を支えたり運営した経験を書いてください。経験が少ない場合は、活かせそうな活動経験を書いてください。" @update:model-value="clearError('communityExperience')"/>
+                <FormField v-model="form.skills" field-id="skills" label="活かせる知識・スキル" textarea required :max-length="1000" :min-length="10" placeholder="例：接客、文章作成、デザイン、動画編集、企画、SNS運用、問題整理、相談対応" :error="errors.skills" @update:model-value="clearError('skills')"/>
               </div>
 
               <div v-else-if="current === 3" class="form-card">
@@ -318,7 +317,7 @@ const reviewGroups = computed(() => [
               <div v-else-if="current === 4" class="form-card scenario-card">
                 <div class="scenario-intro"><AlertTriangle :size="20"/><div><strong>正解は一つではありません</strong><p>事実確認、報告、権限の扱い方など、あなたの考えが分かるように回答してください。</p></div></div>
                 <FormField v-model="form.scenarioGrief" field-id="scenarioGrief" label="荒らしや重大なルール違反を発見した場合" textarea required :max-length="1200" :min-length="30" :error="errors.scenarioGrief" @update:model-value="clearError('scenarioGrief')"/>
-                <FormField v-model="form.scenarioDispute" field-id="scenarioDispute" label="プレイヤー同士の揉め事が起きた場合" textarea required :max-length="1200" :min-length="30" :error="errors.scenarioDispute" @update:model-value="clearError('scenarioDispute')"/>
+                <FormField v-model="form.scenarioDispute" field-id="scenarioDispute" label="利用者同士の揉め事が起きた場合" textarea required :max-length="1200" :min-length="30" :error="errors.scenarioDispute" @update:model-value="clearError('scenarioDispute')"/>
                 <FormField v-model="form.scenarioUnknown" field-id="scenarioUnknown" label="ルール違反か判断できない場合" textarea required :max-length="1200" :min-length="30" :error="errors.scenarioUnknown" @update:model-value="clearError('scenarioUnknown')"/>
               </div>
 
