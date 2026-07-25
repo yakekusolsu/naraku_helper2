@@ -288,7 +288,7 @@ const reviewGroups = computed(() => [
           <Transition name="step" mode="out-in">
             <div :key="current">
               <div v-if="current === 0" class="form-card grid2">
-                <FormField v-model="form.discordName" field-id="discordName" label="Discord表示名" required placeholder="例：Oscar" :error="errors.discordName" autocomplete="username" @update:model-value="clearError('discordName')"/>
+                <FormField v-model="form.discordName" field-id="discordName" label="Discord表示名" required placeholder="例：NarakuKun" :error="errors.discordName" autocomplete="username" @update:model-value="clearError('discordName')"/>
                 <FormField v-model="form.discordHandle" field-id="discordHandle" label="Discordハンドルネーム（@の後ろ）" required placeholder="例：yakekusolsu" :error="errors.discordHandle" hint="@yakekusolsu の場合は yakekusolsu と入力してください" autocomplete="username" @update:model-value="clearError('discordHandle')"/>
                 <FormField v-model="form.age" field-id="age" label="年齢" type="number" required placeholder="例：16" inputmode="numeric" :error="errors.age" @update:model-value="clearError('age')"/>
                 <FormField v-model="form.activityDays" field-id="activityDays" label="活動可能な曜日" required placeholder="例：平日・土日" :error="errors.activityDays" @update:model-value="clearError('activityDays')"/>
