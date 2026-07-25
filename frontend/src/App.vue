@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { BadgeCheck, ChevronLeft, ChevronRight, ClipboardCheck, Heart, IdCard, Send, ShieldCheck, Sparkles, Wrench } from 'lucide-vue-next'
 import FormField from './components/FormField.vue'
+import { submitApplication } from './services/api.js'
 
 const STORAGE_KEY='naraku-helper2-draft-v1'
 const steps=[
@@ -13,7 +14,6 @@ const form=reactive({...initial})
 const current=ref(0), sending=ref(false), sent=ref(false), toast=ref(''), restored=ref(false)
 const errors=reactive({})
 const progress=computed(()=>Math.round(((current.value+1)/steps.length)*100))
-const apiBase=(import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/$/,'')
 
 onMounted(()=>{
  try{
@@ -56,11 +56,12 @@ async function submit(){
  if(!form.agreement){notify('確認事項への同意が必要です');return}
  sending.value=true
  try{
-  const res=await fetch(`${apiBase}/api/applications`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)})
-  const data=await res.json().catch(()=>({}))
-  if(!res.ok) throw new Error(data.error||'送信に失敗しました')
+  await submitApplication({...form})
   sent.value=true;localStorage.removeItem(STORAGE_KEY)
- }catch(e){notify(e.message)}finally{sending.value=false}
+ }catch(e){
+  if(e.field){errors[e.field]=e.message;const index=stepFields.findIndex(fields=>fields.includes(e.field));if(index>=0)current.value=index}
+  notify(e.message)
+ }finally{sending.value=false}
 }
 const reviewGroups=computed(()=>[
  ['基本情報',[['Discord表示名',form.discordName],['DiscordユーザーID',form.discordId],['Minecraft ID',form.minecraftId],['年齢',form.age],['活動可能日',form.activityDays],['活動時間',form.activityHours]]],

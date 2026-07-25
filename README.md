@@ -1,56 +1,117 @@
 # naraku_helper2
 
-奈落鯖ヘルパー採用応募フォームのVue 3再構築版です。
+奈落鯖ヘルパー応募フォームを、Vue 3 + Vite（Vercel）とNode.js + Express（Render）で再構築したプロジェクトです。
 
-## 構成
-- `frontend`: Vue 3 + Vite（Vercel）
-- `backend`: Node.js + Express（Render）
+## Phase 3 実装内容
+
+- 6ステップ応募フォーム
+- LocalStorageによる下書き保存・復元
+- フロント・サーバー双方の入力検証
+- Render APIからDiscord Webhookへ安全に送信
+- Discord Embedの25フィールド制限と文字数制限への対応
+- Discordユーザー・任意ロールのメンション
+- 15分間3回までのレート制限
+- CORS、Helmet、JSONサイズ制限
+- Webhook送信タイムアウト
+- APIエラーを該当フォーム項目へ反映
+- ヘルスチェック `GET /api/health`
 
 ## ローカル起動
+
+### 1. 環境変数
+
 ```bash
-npm run install:all
 cp frontend/.env.example frontend/.env
 cp backend/.env.example backend/.env
-npm run dev:backend
-# 別ターミナル
+```
+
+`backend/.env` の `DISCORD_WEBHOOK_URL` を実際のWebhook URLへ変更してください。
+
+### 2. インストール
+
+```bash
+npm run install:all
+```
+
+### 3. 起動
+
+フロントエンド：
+
+```bash
 npm run dev:frontend
 ```
 
-## Vercel
-1. リポジトリをImport
-2. Root Directoryを`frontend`
-3. Environment Variable: `VITE_API_BASE_URL=https://あなたのRenderドメイン`
-4. Build Command: `npm run build`
-5. Output Directory: `dist`
+バックエンド：
 
-## Render
-`render.yaml`からBlueprintを作るか、Web ServiceでRoot Directoryを`backend`にします。
+```bash
+npm run dev:backend
+```
 
-Environment Variables:
-- `FRONTEND_URL=https://あなたのVercelドメイン`
-- `DISCORD_WEBHOOK_URL=Discord Webhook URL`
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:3000`
+- Health: `http://localhost:3000/api/health`
 
-複数のVercelドメインを許可する場合、`FRONTEND_URL`はカンマ区切りにできます。
+## Render設定
+
+Web Serviceを作成し、以下を設定します。
+
+```text
+Root Directory: backend
+Build Command: npm ci
+Start Command: npm start
+Health Check Path: /api/health
+```
+
+環境変数：
+
+```env
+NODE_ENV=production
+FRONTEND_URL=https://あなたのVercelドメイン.vercel.app
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+DISCORD_MENTION_ROLE_ID=任意のロールID
+```
+
+プレビュー用Vercelドメインなど複数を許可する場合、`FRONTEND_URL`をカンマ区切りにします。
+
+```env
+FRONTEND_URL=https://example.vercel.app,https://helper.example.jp
+```
+
+## Vercel設定
+
+```text
+Root Directory: frontend
+Framework Preset: Vite
+Build Command: npm run build
+Output Directory: dist
+```
+
+環境変数：
+
+```env
+VITE_API_BASE_URL=https://あなたのRenderサービス.onrender.com
+```
+
+環境変数を変更した後は再デプロイしてください。
 
 ## GitHubへPush
+
 ```bash
 git init
 git add .
-git commit -m "Build Vue 3 recruitment form"
+git commit -m "Complete Phase 3 Discord integration"
 git branch -M main
 git remote add origin https://github.com/yakekusolsu/naraku_helper2.git
 git push -u origin main
 ```
 
-## Phase 2 実装内容
-- 6ステップ応募フォーム
-- ステップごとの必須項目チェック
-- DiscordユーザーID・年齢の形式検証
-- 長文回答の最低文字数チェック
-- 項目別エラーメッセージ
-- LocalStorageへの自動保存と復元通知
-- 最終確認画面
-- 下書き削除
-- レスポンシブUI
+すでにremoteが登録済みの場合は、`git remote add origin`を実行せず次を使用します。
 
-Phase 2時点では送信ボタンがRender APIの`POST /api/applications`を呼び出します。実際のDiscord連携設定はPhase 3で行います。
+```bash
+git remote set-url origin https://github.com/yakekusolsu/naraku_helper2.git
+git push -u origin main
+```
+
+## セキュリティ
+
+Discord Webhook URLはフロントエンドやVercelの `VITE_` 環境変数へ置かないでください。Webhook URLはRenderの `DISCORD_WEBHOOK_URL` にのみ保存します。

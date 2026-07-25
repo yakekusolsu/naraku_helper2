@@ -3,13 +3,18 @@ services:
     name: naraku-helper-api
     runtime: node
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: NODE_VERSION
         value: 22
+      - key: NODE_ENV
+        value: production
       - key: FRONTEND_URL
         sync: false
       - key: DISCORD_WEBHOOK_URL
+        sync: false
+      - key: DISCORD_MENTION_ROLE_ID
         sync: false
