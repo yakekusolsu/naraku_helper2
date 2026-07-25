@@ -5,13 +5,41 @@ async function readJson(response) {
   return response.json().catch(() => ({}))
 }
 
+function normalizeApplication(application = {}) {
+  const text = (value) => typeof value === 'string' ? value.trim() : ''
+  return {
+    discordName: text(application.discordName),
+    discordHandle: text(application.discordHandle).replace(/^@+/, '').toLowerCase(),
+    age: application.age === '' || application.age == null ? '' : Number(application.age),
+    timezone: text(application.timezone) || '日本時間（JST）',
+    activityDays: text(application.activityDays),
+    activityHours: text(application.activityHours),
+    motivation: text(application.motivation),
+    idealHelper: text(application.idealHelper),
+    staffExperience: text(application.staffExperience),
+    communityExperience: text(application.communityExperience),
+    skills: text(application.skills),
+    strengths: text(application.strengths),
+    weaknesses: text(application.weaknesses),
+    teamwork: text(application.teamwork),
+    conflict: text(application.conflict),
+    scenarioGrief: text(application.scenarioGrief),
+    scenarioDispute: text(application.scenarioDispute),
+    scenarioUnknown: text(application.scenarioUnknown),
+    finalMessage: text(application.finalMessage),
+    agreement: application.agreement === true,
+    website: text(application.website),
+  }
+}
+
 export async function submitApplication(application) {
+  const payload = normalizeApplication(application)
   let response
   try {
     response = await fetch(`${API_BASE_URL}/api/applications`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(application),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
   } catch (error) {

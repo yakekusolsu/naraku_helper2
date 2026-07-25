@@ -19,6 +19,7 @@ export function createApplicationsRouter(env) {
       const issue = parsed.error.issues[0]
       return res.status(400).json({
         error: issue?.message || '入力内容を確認してください',
+        details: issue?.code || null,
         field: issue?.path?.[0] || null,
       })
     }
