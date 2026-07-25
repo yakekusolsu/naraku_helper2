@@ -10,25 +10,48 @@ const steps=[
 ]
 const initial={discordName:'',discordId:'',minecraftId:'',age:'',timezone:'日本時間（JST）',activityDays:'',activityHours:'',motivation:'',idealHelper:'',staffExperience:'',minecraftExperience:'',skills:'',strengths:'',weaknesses:'',teamwork:'',conflict:'',scenarioGrief:'',scenarioDispute:'',scenarioUnknown:'',finalMessage:'',agreement:false,website:''}
 const form=reactive({...initial})
-const current=ref(0), sending=ref(false), sent=ref(false), toast=ref('')
+const current=ref(0), sending=ref(false), sent=ref(false), toast=ref(''), restored=ref(false)
+const errors=reactive({})
 const progress=computed(()=>Math.round(((current.value+1)/steps.length)*100))
 const apiBase=(import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/$/,'')
 
-onMounted(()=>{ try{Object.assign(form,JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}'))}catch{} })
+onMounted(()=>{
+ try{
+  const saved=localStorage.getItem(STORAGE_KEY)
+  if(saved){ Object.assign(form,JSON.parse(saved)); restored.value=true; notify('保存されていた下書きを復元しました') }
+ }catch{ localStorage.removeItem(STORAGE_KEY) }
+})
 watch(form,v=>localStorage.setItem(STORAGE_KEY,JSON.stringify(v)),{deep:true})
 function notify(msg){toast.value=msg;setTimeout(()=>toast.value='',3000)}
-function validStep(index){
- const checks=[
-  ['discordName','discordId','minecraftId','age','activityDays','activityHours'],
-  ['motivation','idealHelper'],['minecraftExperience','skills'],['strengths','weaknesses','teamwork'],
-  ['scenarioGrief','scenarioDispute','scenarioUnknown'],[]
- ][index]
- return checks.every(k=>String(form[k]).trim())
+const stepFields=[
+ ['discordName','discordId','minecraftId','age','activityDays','activityHours'],
+ ['motivation','idealHelper'],['minecraftExperience','skills'],['strengths','weaknesses','teamwork'],
+ ['scenarioGrief','scenarioDispute','scenarioUnknown'],[]
+]
+const minimums={motivation:30,idealHelper:20,minecraftExperience:20,skills:10,strengths:10,weaknesses:10,teamwork:20,scenarioGrief:30,scenarioDispute:30,scenarioUnknown:30}
+const labels={discordName:'Discord表示名',discordId:'DiscordユーザーID',minecraftId:'Minecraft ID',age:'年齢',activityDays:'活動可能な曜日',activityHours:'活動可能な時間帯',motivation:'志望動機',idealHelper:'理想のヘルパー像',minecraftExperience:'Minecraftの経験',skills:'活かせる知識・スキル',strengths:'長所',weaknesses:'短所と改善方法',teamwork:'チームワーク',scenarioGrief:'荒らし対応',scenarioDispute:'揉め事対応',scenarioUnknown:'判断困難時の対応'}
+function validateStep(index, showErrors=false){
+ let valid=true
+ for(const key of stepFields[index]){
+  const value=String(form[key] ?? '').trim()
+  let message=''
+  if(!value) message=`${labels[key]}を入力してください`
+  else if(minimums[key] && value.length<minimums[key]) message=`${minimums[key]}文字以上で入力してください`
+  else if(key==='discordId' && !/^\d{17,20}$/.test(value)) message='17〜20桁の数字で入力してください'
+  else if(key==='age' && (Number(value)<13 || Number(value)>99)) message='13〜99の範囲で入力してください'
+  if(showErrors) errors[key]=message
+  if(message) valid=false
+ }
+ return valid
 }
-function next(){if(!validStep(current.value)){notify('必須項目を入力してください');return} current.value=Math.min(5,current.value+1);window.scrollTo(0,0)}
+function validStep(index){ return validateStep(index,false) }
+function next(){
+ if(!validateStep(current.value,true)){notify('入力内容を確認してください');return}
+ current.value=Math.min(5,current.value+1);window.scrollTo({top:0,behavior:'smooth'})
+}
 function back(){current.value=Math.max(0,current.value-1)}
 function go(index){if(index<=current.value || [...Array(index).keys()].every(validStep)) current.value=index; else notify('前のステップを完了してください')}
-function reset(){Object.assign(form,initial);localStorage.removeItem(STORAGE_KEY);current.value=0;sent.value=false;notify('下書きを削除しました')}
+function reset(){Object.assign(form,initial);Object.keys(errors).forEach(k=>delete errors[k]);localStorage.removeItem(STORAGE_KEY);current.value=0;sent.value=false;restored.value=false;notify('下書きを削除しました')}
 async function submit(){
  if(!form.agreement){notify('確認事項への同意が必要です');return}
  sending.value=true
@@ -66,33 +89,33 @@ const reviewGroups=computed(()=>[
    <template v-else>
     <div class="page-title"><span>STEP {{ current+1 }}</span><h1>{{ steps[current].title }}</h1><p>入力内容はブラウザへ自動保存されます。</p></div>
     <div v-if="current===0" class="form-card grid2">
-     <FormField v-model="form.discordName" label="Discord表示名" required placeholder="例：Oscar" />
-     <FormField v-model="form.discordId" label="DiscordユーザーID" required placeholder="数字のユーザーID" />
-     <FormField v-model="form.minecraftId" label="Minecraft ID" required placeholder="Java版 / 統合版のID" />
-     <FormField v-model="form.age" label="年齢" type="number" required placeholder="例：16" />
-     <FormField v-model="form.activityDays" label="活動可能な曜日" required placeholder="例：平日・土日" />
-     <FormField v-model="form.activityHours" label="活動可能な時間帯" required placeholder="例：18:00〜23:00" />
+     <FormField v-model="form.discordName" label="Discord表示名" required placeholder="例：Oscar" :error="errors.discordName" />
+     <FormField v-model="form.discordId" label="DiscordユーザーID" required placeholder="数字のユーザーID" inputmode="numeric" :error="errors.discordId" />
+     <FormField v-model="form.minecraftId" label="Minecraft ID" required placeholder="Java版 / 統合版のID" :error="errors.minecraftId" />
+     <FormField v-model="form.age" label="年齢" type="number" required placeholder="例：16" inputmode="numeric" :error="errors.age" />
+     <FormField v-model="form.activityDays" label="活動可能な曜日" required placeholder="例：平日・土日" :error="errors.activityDays" />
+     <FormField v-model="form.activityHours" label="活動可能な時間帯" required placeholder="例：18:00〜23:00" :error="errors.activityHours" />
     </div>
     <div v-if="current===1" class="form-card">
-     <FormField v-model="form.motivation" label="志望動機" textarea required :max-length="1500" placeholder="奈落鯖のヘルパーを希望する理由を具体的に書いてください。" />
-     <FormField v-model="form.idealHelper" label="あなたが考える理想のヘルパー像" textarea required :max-length="1000" />
+     <FormField v-model="form.motivation" label="志望動機" textarea required :max-length="1500" :min-length="30" :error="errors.motivation" placeholder="奈落鯖のヘルパーを希望する理由を具体的に書いてください。" />
+     <FormField v-model="form.idealHelper" label="あなたが考える理想のヘルパー像" textarea required :max-length="1000" :error="errors.idealHelper" />
      <FormField v-model="form.finalMessage" label="運営へのメッセージ（任意）" textarea :max-length="500" />
     </div>
     <div v-if="current===2" class="form-card">
      <FormField v-model="form.staffExperience" label="サーバー運営・スタッフ経験" textarea :max-length="1000" placeholder="経験がなければ「なし」で構いません。" />
-     <FormField v-model="form.minecraftExperience" label="Minecraftの経験" textarea required :max-length="1000" />
-     <FormField v-model="form.skills" label="活かせる知識・スキル" textarea required :max-length="1000" placeholder="例：建築、コマンド、プラグイン、接客、動画編集" />
+     <FormField v-model="form.minecraftExperience" label="Minecraftの経験" textarea required :max-length="1000" :error="errors.minecraftExperience" />
+     <FormField v-model="form.skills" label="活かせる知識・スキル" textarea required :max-length="1000" placeholder="例：建築、コマンド、プラグイン、接客、動画編集" :error="errors.skills" />
     </div>
     <div v-if="current===3" class="form-card">
-     <FormField v-model="form.strengths" label="あなたの長所" textarea required :max-length="800" />
-     <FormField v-model="form.weaknesses" label="あなたの短所と改善方法" textarea required :max-length="800" />
-     <FormField v-model="form.teamwork" label="チームで活動するときに大切にしていること" textarea required :max-length="1000" />
+     <FormField v-model="form.strengths" label="あなたの長所" textarea required :max-length="800" :error="errors.strengths" />
+     <FormField v-model="form.weaknesses" label="あなたの短所と改善方法" textarea required :max-length="800" :error="errors.weaknesses" />
+     <FormField v-model="form.teamwork" label="チームで活動するときに大切にしていること" textarea required :max-length="1000" :error="errors.teamwork" />
      <FormField v-model="form.conflict" label="運営メンバーと意見が対立した場合" textarea :max-length="1000" />
     </div>
     <div v-if="current===4" class="form-card">
-     <FormField v-model="form.scenarioGrief" label="荒らしや重大なルール違反を発見した場合" textarea required :max-length="1200" />
-     <FormField v-model="form.scenarioDispute" label="プレイヤー同士の揉め事が起きた場合" textarea required :max-length="1200" />
-     <FormField v-model="form.scenarioUnknown" label="ルール違反か判断できない場合" textarea required :max-length="1200" />
+     <FormField v-model="form.scenarioGrief" label="荒らしや重大なルール違反を発見した場合" textarea required :max-length="1200" :error="errors.scenarioGrief" />
+     <FormField v-model="form.scenarioDispute" label="プレイヤー同士の揉め事が起きた場合" textarea required :max-length="1200" :error="errors.scenarioDispute" />
+     <FormField v-model="form.scenarioUnknown" label="ルール違反か判断できない場合" textarea required :max-length="1200" :error="errors.scenarioUnknown" />
     </div>
     <div v-if="current===5" class="review">
      <div v-for="group in reviewGroups" :key="group[0]" class="review-card"><h2>{{ group[0] }}</h2><div v-for="row in group[1]" :key="row[0]" class="review-row"><strong>{{ row[0] }}</strong><p>{{ row[1] }}</p></div></div>

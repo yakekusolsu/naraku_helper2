@@ -41,3 +41,16 @@ git branch -M main
 git remote add origin https://github.com/yakekusolsu/naraku_helper2.git
 git push -u origin main
 ```
+
+## Phase 2 実装内容
+- 6ステップ応募フォーム
+- ステップごとの必須項目チェック
+- DiscordユーザーID・年齢の形式検証
+- 長文回答の最低文字数チェック
+- 項目別エラーメッセージ
+- LocalStorageへの自動保存と復元通知
+- 最終確認画面
+- 下書き削除
+- レスポンシブUI
+
+Phase 2時点では送信ボタンがRender APIの`POST /api/applications`を呼び出します。実際のDiscord連携設定はPhase 3で行います。
